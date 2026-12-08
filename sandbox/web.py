@@ -13,16 +13,19 @@ import time
 import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 from . import config as C
 from .checkpoint import read_checkpoint, write_checkpoint
 from .corpus import Corpus, build_corpus
 from .model import AdamState, MLP, predict
+from .signoff import SignoffError, SignoffStore
 from .trainer import DualLaneTrainer
 
 STATIC_DIR = os.path.join(C.PACKAGE_DIR, "web_static")
 SAFE_RID = re.compile(r"^[A-Za-z0-9_]+$")
 SAFE_NAME = re.compile(r"^[A-Za-z0-9_\-]+$")
+SAFE_ID = re.compile(r"^[A-Za-z0-9_\-]+$")
 
 
 class SandboxApp:
@@ -34,6 +37,9 @@ class SandboxApp:
         self.session = self._open_initial_session()
         self.job: dict = {"running": False, "total": 0, "done": 0, "points": [], "error": None}
         self.job_thread: threading.Thread | None = None
+        self.signoff = SignoffStore()
+        if not self.signoff.takes:
+            self.signoff.seed_demo()
 
     def _open_initial_session(self) -> DualLaneTrainer:
         if os.path.isdir(C.CANONICAL_CHECKPOINT) and os.path.exists(
@@ -212,6 +218,73 @@ class SandboxApp:
             })
         return out
 
+    # ------------------------------------------------------------- sign-off
+    @staticmethod
+    def _require_id(value: str, label: str) -> str:
+        if not isinstance(value, str) or not SAFE_ID.match(value):
+            raise SignoffError(f"invalid {label}")
+        return value
+
+    def signoff_overview(self) -> dict:
+        store = self.signoff
+        return {
+            "sheets": store.list_sheets(),
+            "pending": store.pending_cues(),
+            "versions": store.versions(),
+            "speakers": store.speakers(),
+            "lanes": store.lane_state(),
+            "signoff_count": len(store.signoffs),
+            "target": C.SIGNOFF_TARGET,
+            "switch_limit_ms": C.SIGNOFF_SWITCH_LIMIT_MS,
+        }
+
+    def signoff_takes(self, version: str | None) -> dict:
+        if version is not None and version and not SAFE_ID.match(version):
+            raise SignoffError("invalid version")
+        return {"takes": self.signoff.list_takes(version or None)}
+
+    def signoff_cues(self, sheet_id: str | None, pending_only: bool) -> dict:
+        if sheet_id and not SAFE_ID.match(sheet_id):
+            raise SignoffError("invalid sheet id")
+        return {"cues": self.signoff.list_cues(sheet_id or None,
+                                                pending_only=pending_only)}
+
+    def signoff_import(self, payload: dict) -> dict:
+        return {"imported": self.signoff.import_sheet(payload)}
+
+    def signoff_add_marker(self, data: dict) -> dict:
+        marker = self.signoff.add_marker(
+            self._require_id(str(data["marker_id"]), "marker_id"),
+            self._require_id(str(data["take_id"]), "take_id"),
+            int(data["start_sample"]), int(data["end_sample"]),
+        )
+        from dataclasses import asdict
+        return {"marker": asdict(marker)}
+
+    def signoff_sign(self, data: dict) -> dict:
+        rec = self.signoff.sign_off(
+            self._require_id(str(data["signoff_id"]), "signoff_id"),
+            self._require_id(str(data["sheet_id"]), "sheet_id"),
+            self._require_id(str(data["cue_id"]), "cue_id"),
+            self._require_id(str(data["take_id"]), "take_id"),
+            self._require_id(str(data["marker_id"]), "marker_id"),
+        )
+        return {"signoff": rec, "edge_check": self.signoff.verify_clip_edges(rec["signoff_id"])}
+
+    def signoff_reopen(self, signoff_id: str) -> dict:
+        signoff_id = self._require_id(signoff_id, "signoff_id")
+        return {"signoff": self.signoff.reopen(signoff_id),
+                "edge_check": self.signoff.verify_clip_edges(signoff_id),
+                "clip_url": f"/api/signoff/clip/{signoff_id}.wav"}
+
+    def signoff_list(self) -> dict:
+        return {"signoffs": list(self.signoff.signoffs.values())}
+
+    def signoff_switch_lane(self, data: dict) -> dict:
+        return {"lane": self.signoff.switch_lane(
+            self._require_id(str(data["lane"]), "lane"),
+            self._require_id(str(data["version"]), "version"))}
+
 
 def make_handler(app: SandboxApp) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
@@ -299,6 +372,23 @@ def make_handler(app: SandboxApp) -> type[BaseHTTPRequestHandler]:
                             self._bytes(f.read(), "application/json; charset=utf-8")
                     else:
                         self._json({"error": "no report yet"}, 404)
+                elif path == "/api/signoff/overview":
+                    self._json(app.signoff_overview())
+                elif path == "/api/signoff/takes":
+                    version = query.get("version", [None])[0]
+                    self._json(app.signoff_takes(version))
+                elif path == "/api/signoff/cues":
+                    sheet_id = query.get("sheet", [None])[0]
+                    pending_only = query.get("pending", ["0"])[0] in ("1", "true", "yes")
+                    self._json(app.signoff_cues(sheet_id, pending_only))
+                elif path == "/api/signoff/list":
+                    self._json(app.signoff_list())
+                elif path.startswith("/api/signoff/clip/"):
+                    signoff_id = os.path.basename(path[len("/api/signoff/clip/"):])
+                    if signoff_id.endswith(".wav"):
+                        signoff_id = signoff_id[:-4]
+                    data, _rec = app.signoff.clip_bytes(signoff_id)
+                    self._bytes(data, "audio/wav", cache="no-store")
                 else:
                     self._json({"error": "not found", "path": path}, 404)
             except Exception as exc:  # noqa: BLE001
@@ -328,6 +418,16 @@ def make_handler(app: SandboxApp) -> type[BaseHTTPRequestHandler]:
                     self._json(app.save_current(name))
                 elif path == "/api/save-at":
                     self._json(app.save_at_step(int(data["step"]), data.get("name", f"curve_step_{data['step']}")))
+                elif path == "/api/signoff/import-sheet":
+                    self._json(app.signoff_import(data))
+                elif path == "/api/signoff/marker":
+                    self._json(app.signoff_add_marker(data))
+                elif path == "/api/signoff/sign":
+                    self._json(app.signoff_sign(data))
+                elif path == "/api/signoff/reopen":
+                    self._json(app.signoff_reopen(str(data.get("signoff_id", ""))))
+                elif path == "/api/signoff/switch-lane":
+                    self._json(app.signoff_switch_lane(data))
                 else:
                     self._json({"error": "not found", "path": path}, 404)
             except KeyError as exc:

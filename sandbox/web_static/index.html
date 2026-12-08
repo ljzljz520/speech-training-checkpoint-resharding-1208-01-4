@@ -118,6 +118,72 @@
   </div>
 </main>
 
+<!-- ============ Cross-version voice-over sign-off ============ -->
+<section class="card signoff-card">
+  <div class="card-head">
+    <h2>跨版口播签样</h2>
+    <span class="muted" id="so-summary">加载中…</span>
+  </div>
+
+  <div class="so-grid">
+    <div class="so-col">
+      <div class="so-block">
+        <div class="so-block-title">旧片单（磁带时码导入）
+          <button class="btn small" id="btn-so-refresh">刷新</button>
+        </div>
+        <div id="so-sheets" class="so-list"></div>
+      </div>
+      <div class="so-block">
+        <div class="so-block-title">待核单据（缺旧带速）</div>
+        <div id="so-pending" class="so-list"></div>
+      </div>
+    </div>
+
+    <div class="so-col">
+      <div class="so-block">
+        <div class="so-block-title">新配音（按采样点标记）</div>
+        <div class="btn-row so-filters">
+          <select id="so-version" class="select"></select>
+          <span class="muted">说话人 → 选一条配音</span>
+        </div>
+        <div id="so-takes" class="so-list"></div>
+        <div class="so-marker">
+          <label>起样本 <input id="so-start" type="number" min="0" value="200" class="text-input so-num"></label>
+          <label>止样本 <input id="so-end" type="number" min="1" value="1800" class="text-input so-num"></label>
+          <button class="btn small" id="btn-so-marker">对当前配音加采样点标记</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="so-col">
+      <div class="so-block">
+        <div class="so-block-title">签发可回听片段</div>
+        <div class="btn-row">
+          <select id="so-cue" class="select so-cue-select"></select>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-so-sign">选定版本并签发</button>
+        </div>
+        <p class="hint">待核单据无法签发；签发后片段冻结，复开只回听、不能换音。</p>
+        <div id="so-result" class="so-result muted">尚未签发。</div>
+        <audio id="so-player" controls preload="none"></audio>
+        <div class="btn-row">
+          <button class="btn small" id="btn-so-reopen">复开最近签条（回听）</button>
+        </div>
+      </div>
+      <div class="so-block">
+        <div class="so-block-title">四路同时换版</div>
+        <div id="so-lanes" class="so-lanes"></div>
+        <div class="btn-row">
+          <button class="btn warn" id="btn-so-switch-all">四路同时随机换版</button>
+          <span class="muted" id="so-switch-ms"></span>
+        </div>
+        <p class="hint">完成可听签样的换版 P95 须低于 180 毫秒。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="card report-card">
   <div class="card-head"><h2>验收指标（verify.py / 本沙盘同源协议）</h2>
     <button class="btn small" id="btn-refresh-report">刷新报告</button>

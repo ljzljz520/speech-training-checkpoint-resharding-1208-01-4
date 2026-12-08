@@ -62,3 +62,13 @@ VARIANTS_PER_SENTENCE = 4   # -> 80 short + 80 long recordings
 N_EVAL_RECORDINGS = 20      # held-out listening/prediction set
 
 CANONICAL_CHECKPOINT = os.path.join(CHECKPOINT_DIR, "global_update_007")
+
+# --- Cross-version voice-over sign-off -----------------------------------------
+SIGNOFF_DIR = os.path.join(DATA_DIR, "signoff")
+SIGNOFF_RECORD = os.path.join(SIGNOFF_DIR, "signoffs.json")
+SIGNOFF_SHEET_DIR = os.path.join(SIGNOFF_DIR, "sheets")
+SIGNOFF_CLIP_DIR = os.path.join(SIGNOFF_DIR, "clips")
+N_VERSIONS = 4               # dub versions that can be swapped across four lanes
+SIGNOFF_TARGET = 48          # mixed cross-version sign-offs required for acceptance
+SIGNOFF_SWITCH_LIMIT_MS = 180.0   # P95 four-lane version-switch latency
+SAMPLE_MATCH_TOL = 1         # clip edges may differ from source by at most one sample

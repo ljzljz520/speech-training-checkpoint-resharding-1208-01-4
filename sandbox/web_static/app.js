@@ -502,6 +502,173 @@ VOWELS.forEach((v) => {
 $("btn-refresh-report").addEventListener("click", loadReport);
 window.addEventListener("resize", drawCurve);
 
+/* ----------------------------------------------------- cross-version sign-off */
+const so = {
+  overview: null,
+  takes: [],
+  selectedTake: null,
+  selectedCue: null,
+  lastSignoff: null,
+};
+
+async function soLoadOverview() {
+  so.overview = await api("/api/signoff/overview");
+  const sealed = so.overview.signoff_count;
+  $("so-summary").textContent =
+    `已签 ${sealed}/${so.overview.target} 份 · 待核 ${so.overview.pending.length} 条 · ` +
+    `${so.overview.versions.length} 版本 / ${so.overview.speakers.length} 说话人`;
+
+  const sheets = $("so-sheets");
+  sheets.innerHTML = "";
+  for (const s of so.overview.sheets) {
+    const b = document.createElement("button");
+    b.className = "so-item" + (s.pending ? " pending" : "");
+    b.innerHTML = `${s.sheet_id}<span class="sub">带速 ${s.tape_speed ?? "缺失"} · 条目 ${s.cues}` +
+      `</span><span class="so-tag ${s.pending ? "warn" : "ok"}">${s.status}</span>`;
+    b.addEventListener("click", () => soLoadCues(s.sheet_id));
+    sheets.appendChild(b);
+  }
+
+  const pending = $("so-pending");
+  pending.innerHTML = so.overview.pending.length
+    ? ""
+    : `<span class="muted">无待核单据</span>`;
+  for (const p of so.overview.pending) {
+    const b = document.createElement("button");
+    b.className = "so-item pending";
+    b.innerHTML = `${p.cue_id}<span class="sub">${p.sheet_id} · ${p.title} · ${p.speaker}</span>` +
+      `<span class="so-tag warn">${p.reason}</span>`;
+    pending.appendChild(b);
+  }
+
+  const vs = $("so-version");
+  vs.innerHTML = so.overview.versions.map((v) => `<option value="${v}">${v}</option>`).join("");
+
+  const lanes = $("so-lanes");
+  lanes.innerHTML = "";
+  for (const [lane, ver] of Object.entries(so.overview.lanes)) {
+    const d = document.createElement("div");
+    d.className = "so-lane";
+    d.innerHTML = `<div class="lane-name">${lane}</div><div class="lane-ver">${ver}</div>`;
+    lanes.appendChild(d);
+  }
+  soLoadCues(null);
+}
+
+async function soLoadCues(sheetId) {
+  const data = await api(`/api/signoff/cues${sheetId ? `?sheet=${sheetId}` : ""}`);
+  const sel = $("so-cue");
+  const convertible = data.cues.filter((c) => !c.pending);
+  sel.innerHTML = convertible.map((c) =>
+    `<option value="${c.sheet_id}|${c.cue_id}">${c.cue_id} · ${c.speaker} · ${c.title}` +
+    ` [${c.in_sample}..${c.out_sample}]</option>`).join("");
+  so.selectedCue = convertible.length ? convertible[0] : null;
+}
+
+async function soLoadTakes() {
+  const version = $("so-version").value;
+  const data = await api(`/api/signoff/takes?version=${encodeURIComponent(version)}`);
+  so.takes = data.takes;
+  const box = $("so-takes");
+  box.innerHTML = "";
+  for (const t of so.takes) {
+    const b = document.createElement("button");
+    b.className = "so-item";
+    b.dataset.id = t.take_id;
+    b.innerHTML = `${t.speaker} · ${t.version}<span class="sub">${t.take_id} · ${t.text} · ${t.duration.toFixed(2)}s</span>`;
+    b.addEventListener("click", () => {
+      so.selectedTake = t;
+      box.querySelectorAll(".so-item").forEach((x) => x.classList.toggle("active", x === b));
+    });
+    box.appendChild(b);
+  }
+  so.selectedTake = so.takes[0] || null;
+  box.querySelector(".so-item")?.classList.add("active");
+}
+
+$("so-version").addEventListener("change", soLoadTakes);
+$("btn-so-refresh").addEventListener("click", () => soLoadOverview().then(soLoadTakes).catch((e) => toast(e.message)));
+
+$("btn-so-marker").addEventListener("click", async () => {
+  if (!so.selectedTake) return toast("请先选择一条配音");
+  const start = parseInt($("so-start").value, 10);
+  const end = parseInt($("so-end").value, 10);
+  const markerId = `mk_ui_${Date.now()}`;
+  try {
+    await api("/api/signoff/marker", {
+      marker_id: markerId, take_id: so.selectedTake.take_id,
+      start_sample: start, end_sample: end,
+    });
+    so.selectedTake._marker = markerId;
+    toast(`已加采样点标记 ${start}..${end}（${markerId}）`);
+  } catch (e) { toast("标记失败：" + e.message, 4000); }
+});
+
+$("btn-so-sign").addEventListener("click", async () => {
+  if (!so.selectedTake) return toast("请先选择一条配音");
+  if (!so.selectedTake._marker) return toast("请先对配音加采样点标记");
+  const raw = $("so-cue").value;
+  if (!raw) return toast("没有可签的条目（待核单据不能签）");
+  const [sheetId, cueId] = raw.split("|");
+  const signoffId = `so_ui_${Date.now()}`;
+  try {
+    const r = await api("/api/signoff/sign", {
+      signoff_id: signoffId, sheet_id: sheetId, cue_id: cueId,
+      take_id: so.selectedTake.take_id, marker_id: so.selectedTake._marker,
+    });
+    so.lastSignoff = signoffId;
+    const e = r.edge_check;
+    $("so-result").innerHTML =
+      `已签 <strong>${signoffId}</strong><br>` +
+      `版本 ${r.signoff.version} · 说话人 ${r.signoff.speaker} · ` +
+      `片段 [${r.signoff.start_sample}..${r.signoff.end_sample}]<br>` +
+      `首尾位置差 ${e.head_position_diff}/${e.tail_position_diff}（限 1 采样点）· ` +
+      `长度精确 ${e.length_exact}`;
+    const player = $("so-player");
+    player.src = `/api/signoff/clip/${signoffId}.wav`;
+    player.play().catch(() => {});
+    await soLoadOverview();
+    toast("签样完成，片段可回听且已冻结");
+  } catch (e) { toast("签发失败：" + e.message, 4200); }
+});
+
+$("btn-so-reopen").addEventListener("click", async () => {
+  if (!so.lastSignoff) return toast("还没有已签发的片段");
+  try {
+    const r = await api("/api/signoff/reopen", { signoff_id: so.lastSignoff });
+    const s = r.signoff;
+    $("so-result").innerHTML =
+      `复开 <strong>${so.lastSignoff}</strong>（密封，音频不可换）<br>` +
+      `版本 ${s.version} · 说话人 ${s.speaker} · 标记 ${s.marker_id} · ` +
+      `片段 [${s.start_sample}..${s.end_sample}]`;
+    $("so-player").src = r.clip_url;
+    $("so-player").play().catch(() => {});
+    toast("复开仅回听原片段，版本/说话人/选段不变");
+  } catch (e) { toast("复开失败：" + e.message, 4000); }
+});
+
+$("btn-so-switch-all").addEventListener("click", async () => {
+  if (!so.overview) return;
+  const versions = so.overview.versions;
+  const t0 = performance.now();
+  try {
+    const results = await Promise.all(["L0", "L1", "L2", "L3"].map((lane) =>
+      api("/api/signoff/switch-lane", {
+        lane, version: versions[Math.floor(Math.random() * versions.length)],
+      })));
+    const elapsed = performance.now() - t0;
+    $("so-switch-ms").textContent =
+      `本次四路并发换版 ${elapsed.toFixed(2)}ms（P95 限 ${so.overview.switch_limit_ms}ms）`;
+    await soLoadOverview();
+    toast(`四路已同时换版：${results.map((r) => `${r.lane.lane}=${r.lane.version}`).join(" ")}`);
+  } catch (e) { toast("换版失败：" + e.message, 4000); }
+});
+
+async function initSignoff() {
+  await soLoadOverview();
+  await soLoadTakes();
+}
+
 /* ------------------------------------------------------------- init */
 (async function init() {
   try {
@@ -517,6 +684,7 @@ window.addEventListener("resize", drawCurve);
     renderState();
     await loadRecordings("eval");
     await loadReport();
+    await initSignoff();
   } catch (e) {
     $("badge-health").textContent = "服务异常";
     toast("初始化失败：" + e.message, 5000);

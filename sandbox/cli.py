@@ -80,6 +80,24 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signoff_verify(args: argparse.Namespace) -> int:
+    from .signoff_protocol import format_signoff_report, run_signoff_acceptance
+    report = run_signoff_acceptance(base_dir=args.dir)
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(format_signoff_report(report))
+    return 0 if report["passed"] else 1
+
+
+def cmd_signoff_seed(args: argparse.Namespace) -> int:
+    from .signoff import SignoffStore
+    store = SignoffStore(base_dir=args.dir or C.SIGNOFF_DIR)
+    summary = store.seed_demo(force=args.force)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="sandbox", description="发音训练沙盘")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -105,6 +123,16 @@ def main(argv: list[str] | None = None) -> int:
     p_serve.add_argument("--host", default="127.0.0.1")
     p_serve.add_argument("--port", type=int, default=8000)
     p_serve.set_defaults(func=cmd_serve)
+
+    p_so_seed = sub.add_parser("signoff-seed", help="import demo tape sheets and dub takes")
+    p_so_seed.add_argument("--dir", default=None, help="sign-off data directory")
+    p_so_seed.add_argument("--force", action="store_true")
+    p_so_seed.set_defaults(func=cmd_signoff_seed)
+
+    p_so = sub.add_parser("signoff-verify", help="run the cross-version sign-off acceptance")
+    p_so.add_argument("--dir", default=None, help="sign-off data directory")
+    p_so.add_argument("--json", action="store_true", help="print the raw JSON report")
+    p_so.set_defaults(func=cmd_signoff_verify)
 
     args = parser.parse_args(argv)
     return args.func(args)
