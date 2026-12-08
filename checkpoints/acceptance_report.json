@@ -1,0 +1,211 @@
+{
+  "passed": true,
+  "elapsed_s": 3.051,
+  "dual_core_pinned": true,
+  "affinity": [
+    0,
+    1
+  ],
+  "tolerance": 0.0001,
+  "time_limit_s": 2.0,
+  "config": {
+    "save_at_update": 7,
+    "resume_steps": 3,
+    "total_updates": 10,
+    "chunk_per_lane": 8,
+    "global_batch": 16,
+    "param_count": 200000,
+    "feature_dim": 195,
+    "hidden_dim": 995,
+    "vowels": [
+      "a",
+      "o",
+      "e",
+      "i",
+      "u"
+    ],
+    "learning_rate": 0.01
+  },
+  "checks": [
+    {
+      "name": "corpus-built",
+      "ok": true,
+      "detail": "80 short + 80 long + 20 eval recordings",
+      "metrics": {
+        "short": 80,
+        "long": 80,
+        "eval": 20
+      }
+    },
+    {
+      "name": "model-param-count",
+      "ok": true,
+      "detail": "FEATURE_DIM=195 HIDDEN_DIM=995 K=5 -> 200000 parameters",
+      "metrics": {
+        "param_count": 200000
+      }
+    },
+    {
+      "name": "canonical-checkpoint-at-7",
+      "ok": true,
+      "detail": "checkpoint step=7 processed=112 assignment={'A': 'train_short', 'B': 'train_long'}",
+      "metrics": {
+        "step": 7,
+        "processed": 112
+      }
+    },
+    {
+      "name": "checkpoint-count-at-7",
+      "ok": true,
+      "detail": "7 updates x 16 recordings = 112",
+      "metrics": {
+        "expected": 112,
+        "actual": 112
+      }
+    },
+    {
+      "name": "reference-run-10-updates",
+      "ok": true,
+      "detail": "step=10 processed=160",
+      "metrics": {
+        "step": 10,
+        "processed": 160,
+        "final_loss": 0.0002882111045837506
+      }
+    },
+    {
+      "name": "open-to-first-predict-under-2s",
+      "ok": true,
+      "detail": "open+predict times (s): [0.0322, 0.083, 0.0266]; max=0.0830 <= 2.0; first prediction: a -> a (1.000)",
+      "metrics": {
+        "times_s": [
+          0.032197542022913694,
+          0.08300841692835093,
+          0.026603874983265996
+        ],
+        "max_s": 0.08300841692835093,
+        "affinity": [
+          0,
+          1
+        ],
+        "first_prediction": {
+          "elapsed_s": 0.032197542022913694,
+          "step": 7,
+          "recording": "eval_e00_v0",
+          "true_vowel": "a",
+          "predicted_vowel": "a",
+          "confidence": 0.9999999999980982,
+          "probs": {
+            "a": 0.9999999999980982,
+            "o": 1.7203453646231476e-15,
+            "e": 1.9000616820947197e-12,
+            "i": 6.207516450284657e-22,
+            "u": 2.5826535147370905e-18
+          },
+          "param_count": 200000
+        }
+      }
+    },
+    {
+      "name": "repeated-recovery-no-extra-steps",
+      "ok": true,
+      "detail": "three loads report steps [7, 7, 7]; checkpoint file unchanged",
+      "metrics": {
+        "recovery_steps": [
+          7,
+          7,
+          7
+        ],
+        "repeats": 3
+      }
+    },
+    {
+      "name": "swap-resume-param-match",
+      "ok": true,
+      "detail": "restore step 7 -> swap {'A': 'train_short', 'B': 'train_long'} -> {'A': 'train_long', 'B': 'train_short'} -> +3 updates; max |delta param| vs uninterrupted 10 = 4.163e-17 (tol 0.0001)",
+      "metrics": {
+        "max_abs_diff": 4.163336342344337e-17,
+        "tol": 0.0001,
+        "final_step": 10,
+        "final_processed": 160,
+        "swap_event": {
+          "at_step": 7,
+          "from": {
+            "A": "train_short",
+            "B": "train_long"
+          },
+          "to": {
+            "A": "train_long",
+            "B": "train_short"
+          }
+        },
+        "last_point": {
+          "step": 10,
+          "global_loss": 0.0002882111045837506,
+          "lane_loss": {
+            "A": 0.0005322732298715443,
+            "B": 4.4148979295956886e-05
+          }
+        }
+      }
+    },
+    {
+      "name": "swap-resume-count-match",
+      "ok": true,
+      "detail": "staged(swap) processed=160 vs uninterrupted=160",
+      "metrics": {
+        "staged": 160,
+        "reference": 160
+      }
+    },
+    {
+      "name": "plain-resume-param-match",
+      "ok": true,
+      "detail": "restore step 7 -> +3 updates without swap; max |delta| = 0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0,
+        "tol": 0.0001,
+        "final_processed": 160
+      }
+    },
+    {
+      "name": "plain-resume-count-match",
+      "ok": true,
+      "detail": "staged(plain) processed=160 vs uninterrupted=160",
+      "metrics": {
+        "staged": 160,
+        "reference": 160
+      }
+    },
+    {
+      "name": "curve-history-preserved",
+      "ok": true,
+      "detail": "canonical curve points=7; resumed curve points=10",
+      "metrics": {
+        "canonical_points": 7,
+        "resumed_points": 10
+      }
+    }
+  ],
+  "first_prediction": {
+    "elapsed_s": 0.032197542022913694,
+    "step": 7,
+    "recording": "eval_e00_v0",
+    "true_vowel": "a",
+    "predicted_vowel": "a",
+    "confidence": 0.9999999999980982,
+    "probs": {
+      "a": 0.9999999999980982,
+      "o": 1.7203453646231476e-15,
+      "e": 1.9000616820947197e-12,
+      "i": 6.207516450284657e-22,
+      "u": 2.5826535147370905e-18
+    },
+    "param_count": 200000
+  },
+  "max_open_predict_s": 0.08300841692835093,
+  "swap_max_param_diff": 4.163336342344337e-17,
+  "plain_max_param_diff": 0.0,
+  "reference_processed": 160,
+  "swapped_processed": 160
+}

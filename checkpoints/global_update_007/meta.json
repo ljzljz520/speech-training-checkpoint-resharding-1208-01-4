@@ -1,0 +1,291 @@
+{
+ "format": "pronunciation-sandbox-checkpoint/1",
+ "step": 7,
+ "seed": 20261208,
+ "chunk_per_lane": 8,
+ "global_batch": 16,
+ "learning_rate": 0.01,
+ "adam_beta1": 0.9,
+ "adam_beta2": 0.999,
+ "adam_eps": 1e-08,
+ "grad_clip_norm": 5.0,
+ "cursors": {
+  "A": 56,
+  "B": 56
+ },
+ "assignment": {
+  "A": "train_short",
+  "B": "train_long"
+ },
+ "total_processed": 112,
+ "curve": [
+  {
+   "step": 1,
+   "global_loss": 1.884234699262441,
+   "global_accuracy": 0.25,
+   "lane_loss": {
+    "A": 1.8346910101342009,
+    "B": 1.9337783883906814
+   },
+   "lane_accuracy": {
+    "A": 0.25,
+    "B": 0.25
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     0,
+     8
+    ],
+    "B": [
+     0,
+     8
+    ]
+   },
+   "processed": 16,
+   "cursors": {
+    "A": 8,
+    "B": 8
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  },
+  {
+   "step": 2,
+   "global_loss": 0.024978448479981916,
+   "global_accuracy": 1.0,
+   "lane_loss": {
+    "A": 0.012949720498387326,
+    "B": 0.03700717646157651
+   },
+   "lane_accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     8,
+     16
+    ],
+    "B": [
+     8,
+     16
+    ]
+   },
+   "processed": 32,
+   "cursors": {
+    "A": 16,
+    "B": 16
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  },
+  {
+   "step": 3,
+   "global_loss": 0.041962965154738484,
+   "global_accuracy": 1.0,
+   "lane_loss": {
+    "A": 0.08392278581815626,
+    "B": 3.1444913207038534e-06
+   },
+   "lane_accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     16,
+     24
+    ],
+    "B": [
+     16,
+     24
+    ]
+   },
+   "processed": 48,
+   "cursors": {
+    "A": 24,
+    "B": 24
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  },
+  {
+   "step": 4,
+   "global_loss": 0.011413707441977608,
+   "global_accuracy": 1.0,
+   "lane_loss": {
+    "A": 0.0228237123913684,
+    "B": 3.7024925868165573e-06
+   },
+   "lane_accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     24,
+     32
+    ],
+    "B": [
+     24,
+     32
+    ]
+   },
+   "processed": 64,
+   "cursors": {
+    "A": 32,
+    "B": 32
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  },
+  {
+   "step": 5,
+   "global_loss": 0.230622921605661,
+   "global_accuracy": 0.9375,
+   "lane_loss": {
+    "A": 0.46124308178509993,
+    "B": 2.76142622209205e-06
+   },
+   "lane_accuracy": {
+    "A": 0.875,
+    "B": 1.0
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     32,
+     40
+    ],
+    "B": [
+     32,
+     40
+    ]
+   },
+   "processed": 80,
+   "cursors": {
+    "A": 40,
+    "B": 40
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  },
+  {
+   "step": 6,
+   "global_loss": 0.0003281711586349574,
+   "global_accuracy": 1.0,
+   "lane_loss": {
+    "A": 0.0006400958851293608,
+    "B": 1.6246432140554077e-05
+   },
+   "lane_accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     40,
+     48
+    ],
+    "B": [
+     40,
+     48
+    ]
+   },
+   "processed": 96,
+   "cursors": {
+    "A": 48,
+    "B": 48
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  },
+  {
+   "step": 7,
+   "global_loss": 5.4294307408322056e-05,
+   "global_accuracy": 1.0,
+   "lane_loss": {
+    "A": 5.405332417193876e-07,
+    "B": 0.00010804808157492473
+   },
+   "lane_accuracy": {
+    "A": 1.0,
+    "B": 1.0
+   },
+   "lane_split": {
+    "A": "train_short",
+    "B": "train_long"
+   },
+   "lane_range": {
+    "A": [
+     48,
+     56
+    ],
+    "B": [
+     48,
+     56
+    ]
+   },
+   "processed": 112,
+   "cursors": {
+    "A": 56,
+    "B": 56
+   },
+   "assignment": {
+    "A": "train_short",
+    "B": "train_long"
+   }
+  }
+ ],
+ "swap_events": [],
+ "corpus_seed": 20261208,
+ "vowels": [
+  "a",
+  "o",
+  "e",
+  "i",
+  "u"
+ ],
+ "role": "canonical-save-at-7",
+ "schema": "pronunciation-sandbox-checkpoint/1",
+ "param_count": 200000,
+ "feature_dim": 195,
+ "hidden_dim": 995,
+ "n_classes": 5,
+ "adam_t": 7
+}

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发音训练沙盘 · 双进程续训与元音听辨</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🗣️</div>
+    <div>
+      <h1>发音训练沙盘</h1>
+      <p>双进程长短句训练曲线 · 第七次全局更新存点 · 重开对调续训 · 听元音预测</p>
+    </div>
+  </div>
+  <div class="badges">
+    <span class="badge" id="badge-params">模型 200,000 参数</span>
+    <span class="badge" id="badge-step">全局更新 —</span>
+    <span class="badge ok" id="badge-health">服务在线</span>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- ============ Curve / checkpoint ============ -->
+  <section class="card curve-card">
+    <div class="card-head">
+      <h2>双进程训练曲线</h2>
+      <div class="legend">
+        <span><i class="dot a"></i>进程 A 损失</span>
+        <span><i class="dot b"></i>进程 B 损失</span>
+        <span><i class="dot g"></i>全局损失</span>
+        <span class="swap-mark">┊ 对调时刻</span>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="curve" height="340"></canvas>
+      <div class="curve-tip" id="curve-tip"></div>
+    </div>
+    <div class="curve-controls">
+      <div class="select-info">
+        选定全局更新：<strong id="selected-step">—</strong>
+        <span id="selected-meta" class="muted"></span>
+      </div>
+      <div class="btn-row">
+        <input id="save-name" class="text-input" placeholder="存点名称" value="curve_step_7">
+        <button class="btn primary" id="btn-save-selected">保存所选更新状态</button>
+        <button class="btn" id="btn-load-canonical">打开第 7 次存点</button>
+        <select id="ckpt-select" class="select"></select>
+        <button class="btn" id="btn-load-selected">打开选中存点</button>
+      </div>
+      <p class="hint">点击曲线上的任意更新点即可选定；存点包含 200,000 参数、Adam 状态、两进程游标与完整曲线，可逐项精确恢复。</p>
+    </div>
+  </section>
+
+  <!-- ============ Right column ============ -->
+  <div class="right-col">
+    <section class="card">
+      <div class="card-head"><h2>长短句进程分配</h2></div>
+      <div class="lanes">
+        <div class="lane" id="lane-A">
+          <div class="lane-title">进程 A <span class="pid" id="pid-A">worker-A</span></div>
+          <div class="lane-corpus" id="corpus-A">—</div>
+          <div class="progress"><div class="progress-bar" id="bar-A"></div></div>
+          <div class="lane-stats" id="stats-A">—</div>
+        </div>
+        <div class="swap-arrow">⇄</div>
+        <div class="lane" id="lane-B">
+          <div class="lane-title">进程 B <span class="pid" id="pid-B">worker-B</span></div>
+          <div class="lane-corpus" id="corpus-B">—</div>
+          <div class="progress"><div class="progress-bar" id="bar-B"></div></div>
+          <div class="lane-stats" id="stats-B">—</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn warn" id="btn-swap">对调长短句的进程分配</button>
+      </div>
+      <p class="hint">对调后两进程交换语料绑定，各自游标继续前进；全局更新汇总两进程梯度，因此全局参数轨迹与不中断训练逐项一致（误差 ~1e-16）。</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>续训控制</h2></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-fresh">从头训练（10 步）</button>
+        <button class="btn primary" id="btn-resume3">从第 7 存点续训 3 步</button>
+        <label class="steps-label">再跑 <input id="train-steps" type="number" min="1" max="10" value="3"> 步</label>
+        <button class="btn" id="btn-train-custom">执行</button>
+      </div>
+      <div class="job-bar"><div class="job-progress"><div id="job-bar"></div></div><span id="job-status" class="muted">空闲</span></div>
+      <pre class="log" id="train-log"></pre>
+    </section>
+
+    <section class="card listen-card">
+      <div class="card-head"><h2>听元音预测</h2><span class="muted" id="predict-step"></span></div>
+      <div class="tabs">
+        <button class="tab active" data-split="eval"> held-out 听辨集</button>
+        <button class="tab" data-split="train_short">短句录音</button>
+        <button class="tab" data-split="train_long">长句录音</button>
+      </div>
+      <div class="listen-body">
+        <div class="rec-list" id="rec-list"></div>
+        <div class="player-panel">
+          <div class="rec-meta" id="rec-meta">请选择一条录音</div>
+          <audio id="player" controls preload="none"></audio>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-predict">模型预测元音</button>
+          </div>
+          <div class="pred-result" id="pred-result"></div>
+          <div class="quiz">
+            <div class="quiz-title">你听到的是哪个元音？（人工听辨）</div>
+            <div class="vowel-btns" id="vowel-btns"></div>
+            <div class="quiz-feedback" id="quiz-feedback"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<section class="card report-card">
+  <div class="card-head"><h2>验收指标（verify.py / 本沙盘同源协议）</h2>
+    <button class="btn small" id="btn-refresh-report">刷新报告</button>
+  </div>
+  <div id="report-body" class="report-body"><span class="muted">加载中…</span></div>
+</section>
+
+<footer class="footer">
+  纯 Python 标准库实现 · 确定性合成录音 · 模型恰好 200,000 参数 · 存点格式 meta.json + params.f64 + adam.f64
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
